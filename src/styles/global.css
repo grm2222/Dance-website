@@ -229,6 +229,58 @@ textarea.field-input {
   border-radius: var(--radius-flat);
   margin: var(--spacing-s6) 0;
 }
+
+/* Images placed in a body, positioned by the editor in the Studio.
+   Mobile-first: every layout is full width, and only from 640px up does a
+   third-width image sit beside the text. On a phone a floated third would
+   leave a column of text two or three words wide. */
+.prose-news .pt-img {
+  margin: var(--spacing-s6) 0;
+}
+.prose-news .pt-img img {
+  margin: 0;
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.prose-news .pt-img figcaption {
+  margin-top: var(--spacing-s2);
+  font-size: var(--text-meta);
+  color: var(--color-ink-600);
+}
+
+@media (min-width: 640px) {
+  .prose-news .pt-img--left,
+  .prose-news .pt-img--right {
+    width: 33.333%;
+    margin-top: var(--spacing-s1);
+  }
+  .prose-news .pt-img--left {
+    float: left;
+    margin-right: var(--spacing-s6);
+  }
+  .prose-news .pt-img--right {
+    float: right;
+    margin-left: var(--spacing-s6);
+  }
+  .prose-news .pt-img--half {
+    width: 50%;
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
+/* A heading must never ride up alongside a floated image, and the body must
+   not spill past its own last paragraph. */
+.prose-news h2,
+.prose-news h3 {
+  clear: both;
+}
+.prose-news::after {
+  content: '';
+  display: table;
+  clear: both;
+}
 .prose-news blockquote {
   border-left: 3px solid var(--color-accent-500);
   padding-left: var(--spacing-s4);

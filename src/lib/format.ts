@@ -99,16 +99,50 @@ function escapeAttr(value: string): string {
     .replace(/>/g, '&gt;');
 }
 
+/**
+ * How wide to request each layout from Sanity's image pipeline. A third-width
+ * image never needs 1200px, and asking for less is the cheapest performance
+ * win available on a photo-heavy page.
+ */
+const IMAGE_WIDTHS: Record<string, number> = {
+  full: 1200,
+  half: 760,
+  left: 520,
+  right: 520,
+};
+
+/**
+ * An image inside a body, honouring the position the editor chose. The classes
+ * are plain CSS (see global.css) rather than Tailwind utilities, because this
+ * HTML is built as a string and injected with `set:html` — it is never seen by
+ * Tailwind's class scanner.
+ */
+function renderBodyImage(value: Record<string, unknown>): string {
+  const layout = typeof value.layout === 'string' ? value.layout : 'full';
+  const known = layout in IMAGE_WIDTHS ? layout : 'full';
+
+  const src = escapeAttr(urlFor(value as never).width(IMAGE_WIDTHS[known]).url());
+  const alt = escapeAttr(typeof value.alt === 'string' ? value.alt : '');
+  const caption = typeof value.caption === 'string' ? value.caption : '';
+
+  const figcaption = caption ? `<figcaption>${escapeAttr(caption)}</figcaption>` : '';
+  return (
+    `<figure class="pt-img pt-img--${known}">` +
+    `<img src="${src}" alt="${alt}" loading="lazy" decoding="async" />` +
+    figcaption +
+    `</figure>`
+  );
+}
+
 export function renderPortableText(blocks: PortableTextBlock[] | undefined): string {
   if (!blocks || blocks.length === 0) return '';
   return toHTML(blocks, {
     components: {
       types: {
-        image: ({ value }) => {
-          const src = escapeAttr(urlFor(value).width(1200).url());
-          const alt = escapeAttr(typeof value.alt === 'string' ? value.alt : '');
-          return `<img src="${src}" alt="${alt}" loading="lazy" />`;
-        },
+        // `bodyImage` is the current type; `image` covers anything written
+        // before the layout options existed, which still renders full width.
+        bodyImage: ({ value }) => renderBodyImage(value),
+        image: ({ value }) => renderBodyImage(value),
       },
     },
   });

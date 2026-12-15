@@ -36,17 +36,14 @@ export const page = defineType({
   title: 'Page',
   type: 'document',
   icon: DocumentIcon,
-  groups: [
-    { name: 'content', title: 'Content', default: true },
-    { name: 'meta', title: 'Address' },
-  ],
+  // Deliberately no field groups: everything an admin needs is on one screen,
+  // in the order they think about it — title, address, intro, content.
   fields: [
     defineField({
       name: 'title',
       title: 'Page title',
       description: 'Shown as the heading at the top of the page, and in the browser tab.',
       type: 'localeString',
-      group: 'content',
       validation: (rule) => rule.required(),
     }),
     defineField({
@@ -56,7 +53,6 @@ export const page = defineType({
         'The address of this page. Click "Generate" after writing the title — e.g. "about-us" ' +
         'gives ballroom.mn/about-us. ⚠ Avoid changing it after publishing: existing links stop working.',
       type: 'slug',
-      group: 'meta',
       options: {
         source: 'title.mn',
         maxLength: 96,
@@ -92,14 +88,12 @@ export const page = defineType({
         'Optional. One or two lines shown under the title, and used as the page’s description in ' +
         'search results.',
       type: 'localeText',
-      group: 'content',
     }),
     defineField({
       name: 'body',
       title: 'Page content',
       description: 'Headings, paragraphs, lists, links and images.',
       type: 'localeBlockContent',
-      group: 'content',
       validation: (rule) => rule.required(),
     }),
   ],
