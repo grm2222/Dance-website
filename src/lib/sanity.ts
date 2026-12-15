@@ -23,6 +23,20 @@ const readToken = (import.meta.env.SANITY_READ_TOKEN as string | undefined) || u
  */
 export const isSanityConfigured = Boolean(projectId);
 
+/**
+ * Builds the public URL of an uploaded file from its asset reference, which
+ * looks like `file-<hash>-<ext>`. Doing it from the reference means a body
+ * containing a download needs no extra dereferencing in GROQ — the same
+ * trick the image pipeline uses. Returns null for a malformed reference.
+ */
+export function fileUrlFromRef(ref: string | undefined): string | null {
+  if (!ref || !projectId) return null;
+  const match = /^file-([a-zA-Z0-9]+)-(\w+)$/.exec(ref);
+  if (!match) return null;
+  const [, hash, ext] = match;
+  return `https://cdn.sanity.io/files/${projectId}/${dataset}/${hash}.${ext}`;
+}
+
 export const sanityClient = createClient({
   projectId: projectId ?? 'unconfigured',
   dataset,

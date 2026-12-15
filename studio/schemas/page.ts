@@ -61,8 +61,13 @@ export const page = defineType({
         slugify: (input) =>
           input
             .toLowerCase()
+            .trim()
             .replace(/\s+/g, '-')
             .replace(/[^a-z0-9-]/g, '')
+            // Collapse runs and trim the ends, so a stray space in the title
+            // cannot leave an address like "about-us-".
+            .replace(/-+/g, '-')
+            .replace(/^-|-$/g, '')
             .slice(0, 96),
       },
       validation: (rule) =>

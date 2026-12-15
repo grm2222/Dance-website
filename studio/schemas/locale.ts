@@ -63,7 +63,14 @@ export const localeBlockContent = defineType({
       name: 'mn',
       title: 'Mongolian — Монгол',
       type: 'array',
-      of: [{ type: 'block' }, { type: 'bodyImage' }],
+      of: [
+        { type: 'block' },
+        { type: 'bodyImage' },
+        { type: 'fileDownload' },
+        { type: 'contentTable' },
+        { type: 'faqList' },
+        { type: 'youtubeEmbed' },
+      ],
       validation: (rule) => rule.required(),
     }),
     defineField({
@@ -73,7 +80,14 @@ export const localeBlockContent = defineType({
         'Shown on the English site (/en). Leave empty and the English article falls back to the ' +
         'Mongolian text, with a note telling the reader it has not been translated yet.',
       type: 'array',
-      of: [{ type: 'block' }, { type: 'bodyImage' }],
+      of: [
+        { type: 'block' },
+        { type: 'bodyImage' },
+        { type: 'fileDownload' },
+        { type: 'contentTable' },
+        { type: 'faqList' },
+        { type: 'youtubeEmbed' },
+      ],
     }),
   ],
 });

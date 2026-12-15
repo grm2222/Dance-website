@@ -1,5 +1,6 @@
 import { buildLegacyTheme, defineConfig, type DocumentBadgeProps } from 'sanity';
 import { structureTool, type StructureResolver } from 'sanity/structure';
+import { defineLocations, presentationTool } from 'sanity/presentation';
 import { visionTool } from '@sanity/vision';
 import {
   CalendarIcon,
@@ -20,6 +21,10 @@ import { schemaTypes } from './schemas';
 const projectId = process.env.SANITY_STUDIO_PROJECT_ID ?? 'unconfigured';
 const dataset = process.env.SANITY_STUDIO_DATASET ?? 'production';
 const apiVersion = '2026-06-01';
+
+// The live site, shown beside the editor by the Presentation tool. Override
+// with SANITY_STUDIO_PREVIEW_URL to point a local Studio at localhost.
+const SITE_URL = process.env.SANITY_STUDIO_PREVIEW_URL ?? 'https://www.ballroom.mn';
 
 // siteSettings is a singleton; registrationRequest is created only via the
 // website form — both are kept out of the "new document" menu.
@@ -336,6 +341,70 @@ export default defineConfig({
   // deploy` builds in production mode, so it appears only in `npm run dev`.
   plugins: [
     structureTool({ structure }),
+    // Puts the real website beside the editor, and knows which address each
+    // document corresponds to, so "Open preview" lands on the right page
+    // instead of the homepage.
+    //
+    // It shows the PUBLISHED page: the site renders from published content,
+    // so a draft an editor has not published yet will not appear here.
+    presentationTool({
+      previewUrl: SITE_URL,
+      resolve: {
+        locations: {
+          page: defineLocations({
+            select: { title: 'title.mn', slug: 'slug.current' },
+            resolve: (doc) => ({
+              locations: doc?.slug
+                ? [{ title: doc?.title ?? 'Page', href: `/${doc.slug}` }]
+                : [],
+            }),
+          }),
+          newsArticle: defineLocations({
+            select: { title: 'title.mn', slug: 'slug.current' },
+            resolve: (doc) => ({
+              locations: doc?.slug
+                ? [
+                    { title: doc?.title ?? 'Article', href: `/news/${doc.slug}` },
+                    { title: 'News list', href: '/news' },
+                  ]
+                : [],
+            }),
+          }),
+          dancer: defineLocations({
+            select: { firstName: 'firstName', lastName: 'lastName', slug: 'slug.current' },
+            resolve: (doc) => ({
+              locations: doc?.slug
+                ? [
+                    {
+                      title: [doc?.lastName, doc?.firstName].filter(Boolean).join(' ') || 'Dancer',
+                      href: `/dancers/${doc.slug}`,
+                    },
+                    { title: 'Dancers', href: '/dancers' },
+                  ]
+                : [],
+            }),
+          }),
+          event: defineLocations({
+            select: { title: 'title.mn', type: 'type' },
+            resolve: (doc) => ({
+              locations: [
+                { title: doc?.title ?? 'Event', href: doc?.type === 'result' ? '/results' : '/calendar' },
+              ],
+            }),
+          }),
+          // Header, footer and page copy show on every page; the homepage is
+          // the most useful single place to look at a change to them.
+          siteSettings: defineLocations({
+            select: { _id: '_id' },
+            resolve: () => ({ locations: [{ title: 'Home', href: '/' }] }),
+          }),
+          pageContent: defineLocations({
+            select: { _id: '_id' },
+            resolve: () => ({ locations: [{ title: 'Home', href: '/' }] }),
+          }),
+        },
+      },
+    }),
     ...(process.env.NODE_ENV === 'development' ? [visionTool()] : []),
   ],
   schema: {

@@ -1,6 +1,6 @@
 import { toHTML } from '@portabletext/to-html';
 import type { LocaleString, LocaleText, PortableTextBlock } from './types';
-import { urlFor } from './sanity';
+import { fileUrlFromRef, urlFor } from './sanity';
 import { DEFAULT_LANG, type Lang } from './i18n';
 
 export type { Lang };
@@ -134,6 +134,119 @@ function renderBodyImage(value: Record<string, unknown>): string {
   );
 }
 
+/** A download — competition rules, entry forms. */
+function renderFileDownload(value: Record<string, unknown>): string {
+  const file = value.file as { asset?: { _ref?: string } } | undefined;
+  const url = fileUrlFromRef(file?.asset?._ref);
+  if (!url) return '';
+
+  const title = escapeAttr(typeof value.title === 'string' ? value.title : 'Download');
+  const note = typeof value.description === 'string' ? value.description : '';
+  // The extension tells the reader what they are about to open.
+  const ext = (url.split('.').pop() ?? '').toUpperCase();
+
+  return (
+    `<a class="pt-file" href="${escapeAttr(url)}" download>` +
+    `<span class="pt-file__ext" aria-hidden="true">${escapeAttr(ext)}</span>` +
+    `<span class="pt-file__body"><span class="pt-file__title">${title}</span>` +
+    (note ? `<span class="pt-file__note">${escapeAttr(note)}</span>` : '') +
+    `</span></a>`
+  );
+}
+
+/** A table — age groups, grades, fees. */
+function renderTable(value: Record<string, unknown>): string {
+  const rows = Array.isArray(value.rows) ? (value.rows as { cells?: unknown }[]) : [];
+  if (rows.length === 0) return '';
+
+  const cellsOf = (row: { cells?: unknown }): string[] =>
+    Array.isArray(row.cells) ? (row.cells as unknown[]).map((c) => String(c ?? '')) : [];
+
+  const hasHeader = value.hasHeader !== false;
+  const caption =
+    typeof value.caption === 'string' && value.caption
+      ? `<caption>${escapeAttr(value.caption)}</caption>`
+      : '';
+
+  const head = hasHeader
+    ? `<thead><tr>${cellsOf(rows[0])
+        .map((c) => `<th scope="col">${escapeAttr(c)}</th>`)
+        .join('')}</tr></thead>`
+    : '';
+
+  const bodyRows = hasHeader ? rows.slice(1) : rows;
+  const body = `<tbody>${bodyRows
+    .map((row) => `<tr>${cellsOf(row).map((c) => `<td>${escapeAttr(c)}</td>`).join('')}</tr>`)
+    .join('')}</tbody>`;
+
+  // Wrapped so a wide table scrolls on a phone instead of stretching the page.
+  return `<div class="pt-table"><table>${caption}${head}${body}</table></div>`;
+}
+
+/**
+ * Questions and answers. Built on <details>/<summary>, which is an accordion
+ * the browser already knows how to open, keyboard-operate and announce — no
+ * JavaScript, and it still works if a script fails.
+ */
+function renderFaq(value: Record<string, unknown>): string {
+  const items = Array.isArray(value.items)
+    ? (value.items as { question?: unknown; answer?: unknown }[])
+    : [];
+  if (items.length === 0) return '';
+
+  const heading =
+    typeof value.heading === 'string' && value.heading
+      ? `<h2>${escapeAttr(value.heading)}</h2>`
+      : '';
+
+  const list = items
+    .map(
+      (item) =>
+        `<details class="pt-faq__item"><summary>${escapeAttr(
+          String(item.question ?? ''),
+        )}</summary><div class="pt-faq__answer">${escapeAttr(
+          String(item.answer ?? ''),
+        )}</div></details>`,
+    )
+    .join('');
+
+  return `${heading}<div class="pt-faq">${list}</div>`;
+}
+
+/** The YouTube id from any of the address forms people paste. */
+function youtubeId(url: string): string | null {
+  const patterns = [
+    /[?&]v=([a-zA-Z0-9_-]{11})/, // watch?v=…
+    /youtu\.be\/([a-zA-Z0-9_-]{11})/, // youtu.be/…
+    /\/embed\/([a-zA-Z0-9_-]{11})/, // /embed/…
+    /\/shorts\/([a-zA-Z0-9_-]{11})/, // /shorts/…
+  ];
+  for (const re of patterns) {
+    const m = re.exec(url);
+    if (m) return m[1];
+  }
+  return null;
+}
+
+function renderYouTube(value: Record<string, unknown>): string {
+  const url = typeof value.url === 'string' ? value.url : '';
+  const id = youtubeId(url);
+  if (!id) return '';
+
+  const title = escapeAttr(typeof value.title === 'string' ? value.title : 'YouTube video');
+  // nocookie: YouTube does not set tracking cookies until the viewer presses
+  // play, which keeps an ordinary page view from reporting the reader.
+  const src = `https://www.youtube-nocookie.com/embed/${id}`;
+
+  return (
+    `<figure class="pt-video"><div class="pt-video__frame">` +
+    `<iframe src="${escapeAttr(src)}" title="${title}" loading="lazy" allowfullscreen ` +
+    `allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture" ` +
+    `referrerpolicy="strict-origin-when-cross-origin"></iframe>` +
+    `</div><figcaption>${title}</figcaption></figure>`
+  );
+}
+
 export function renderPortableText(blocks: PortableTextBlock[] | undefined): string {
   if (!blocks || blocks.length === 0) return '';
   return toHTML(blocks, {
@@ -143,6 +256,10 @@ export function renderPortableText(blocks: PortableTextBlock[] | undefined): str
         // before the layout options existed, which still renders full width.
         bodyImage: ({ value }) => renderBodyImage(value),
         image: ({ value }) => renderBodyImage(value),
+        fileDownload: ({ value }) => renderFileDownload(value),
+        contentTable: ({ value }) => renderTable(value),
+        faqList: ({ value }) => renderFaq(value),
+        youtubeEmbed: ({ value }) => renderYouTube(value),
       },
     },
   });
