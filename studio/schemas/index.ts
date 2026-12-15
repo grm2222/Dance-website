@@ -1,5 +1,5 @@
 import { bodyImage } from './bodyImage';
-import { contentTable, faqList, fileDownload, youtubeEmbed } from './blocks';
+import { contentTable, faqList, fileDownload, htmlEmbed, youtubeEmbed } from './blocks';
 import { localeBlockContent, localeString, localeText } from './locale';
 import { ctaLink, navChild, navItem } from './navItem';
 import { newsArticle } from './newsArticle';
@@ -20,6 +20,7 @@ export const schemaTypes = [
   contentTable,
   faqList,
   youtubeEmbed,
+  htmlEmbed,
   localeString,
   localeText,
   localeBlockContent,

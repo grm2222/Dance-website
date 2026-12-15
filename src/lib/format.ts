@@ -1,5 +1,6 @@
 import { toHTML } from '@portabletext/to-html';
 import type { LocaleString, LocaleText, PortableTextBlock } from './types';
+import sanitizeHtml from 'sanitize-html';
 import { fileUrlFromRef, urlFor } from './sanity';
 import { DEFAULT_LANG, type Lang } from './i18n';
 
@@ -247,6 +248,114 @@ function renderYouTube(value: Record<string, unknown>): string {
   );
 }
 
+/**
+ * Services whose embeds we are willing to run in an iframe. An iframe from
+ * anywhere else is dropped: an iframe is a whole foreign page with its own
+ * scripts, so this list — not the sanitiser's tag rules — is what actually
+ * limits what an embed can do.
+ */
+const ALLOWED_IFRAME_HOSTS = [
+  'www.youtube.com',
+  'www.youtube-nocookie.com',
+  'youtube.com',
+  'youtube-nocookie.com',
+  'player.vimeo.com',
+  'www.google.com', // Maps
+  'maps.google.com',
+  'www.facebook.com',
+  'web.facebook.com',
+  'docs.google.com', // Forms, published sheets
+  'calendar.google.com',
+  'open.spotify.com',
+];
+
+/**
+ * Inline styles an embed may keep. Style cannot execute script in any browser
+ * we support, but it can cover the page or fake site chrome, so this stays
+ * narrow: sizing and simple typography only — no position, no z-index.
+ */
+const ALLOWED_STYLES: Record<string, RegExp[]> = {
+  width: [/^\d+(\.\d+)?(px|em|rem|%|vw)$/],
+  'max-width': [/^\d+(\.\d+)?(px|em|rem|%|vw)$/],
+  height: [/^\d+(\.\d+)?(px|em|rem|%|vh)$/],
+  'text-align': [/^(left|right|center|justify)$/],
+  'font-weight': [/^(normal|bold|[1-9]00)$/],
+  'font-style': [/^(normal|italic)$/],
+  margin: [/^[\d.\s a-z%]+$/],
+  padding: [/^[\d.\s a-z%]+$/],
+  border: [/^[\d.\s a-z#%(),]+$/],
+  color: [/^#[0-9a-fA-F]{3,8}$|^rgba?\([\d\s,.%]+\)$/],
+  'background-color': [/^#[0-9a-fA-F]{3,8}$|^rgba?\([\d\s,.%]+\)$/],
+};
+
+/** Admin-pasted HTML, with everything executable removed. */
+function renderHtmlEmbed(value: Record<string, unknown>): string {
+  const code = typeof value.code === 'string' ? value.code : '';
+  if (!code.trim()) return '';
+
+  const clean = sanitizeHtml(code, {
+    allowedTags: [
+      ...sanitizeHtml.defaults.allowedTags.filter((t) => t !== 'script' && t !== 'style'),
+      'img',
+      'figure',
+      'figcaption',
+      'iframe',
+      'h1',
+      'h2',
+      'section',
+      'article',
+      'picture',
+      'source',
+      'video',
+      'audio',
+    ],
+    allowedAttributes: {
+      '*': ['class', 'id', 'style', 'title', 'lang', 'dir'],
+      a: ['href', 'name', 'target', 'rel'],
+      img: ['src', 'srcset', 'alt', 'width', 'height', 'loading', 'decoding'],
+      iframe: [
+        'src',
+        'width',
+        'height',
+        'allow',
+        'allowfullscreen',
+        'loading',
+        'referrerpolicy',
+        'frameborder',
+      ],
+      video: ['src', 'controls', 'poster', 'width', 'height'],
+      audio: ['src', 'controls'],
+      source: ['src', 'srcset', 'type', 'media'],
+      td: ['colspan', 'rowspan'],
+      th: ['colspan', 'rowspan', 'scope'],
+    },
+    allowedStyles: { '*': ALLOWED_STYLES },
+    // Only these may appear in href/src — this is what blocks javascript: URLs.
+    allowedSchemes: ['http', 'https', 'mailto', 'tel'],
+    allowedSchemesAppliedToAttributes: ['href', 'src', 'cite'],
+    allowedIframeHostnames: ALLOWED_IFRAME_HOSTS,
+    allowProtocolRelative: false,
+    // An iframe whose src was rejected above would otherwise survive as an
+    // empty grey box on the page. Drop it, so a blocked embed shows nothing
+    // at all — which is what the field description promises.
+    exclusiveFilter: (frame) => frame.tag === 'iframe' && !frame.attribs.src,
+    // A link opening a new tab must not hand the opener to the other site.
+    transformTags: {
+      a: (tagName, attribs) => ({
+        tagName,
+        attribs: attribs.target
+          ? { ...attribs, rel: 'noopener noreferrer' }
+          : attribs,
+      }),
+    },
+  });
+
+  if (!clean.trim()) return '';
+  // Wrapped so an over-wide embed scrolls inside its own box rather than
+  // stretching the whole page sideways on a phone.
+  return `<div class="pt-html">${clean}</div>`;
+}
+
 export function renderPortableText(blocks: PortableTextBlock[] | undefined): string {
   if (!blocks || blocks.length === 0) return '';
   return toHTML(blocks, {
@@ -260,6 +369,7 @@ export function renderPortableText(blocks: PortableTextBlock[] | undefined): str
         contentTable: ({ value }) => renderTable(value),
         faqList: ({ value }) => renderFaq(value),
         youtubeEmbed: ({ value }) => renderYouTube(value),
+        htmlEmbed: ({ value }) => renderHtmlEmbed(value),
       },
     },
   });

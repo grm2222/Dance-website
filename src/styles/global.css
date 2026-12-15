@@ -399,6 +399,23 @@ textarea.field-input {
   color: var(--color-ink-600);
 }
 
+/* Pasted HTML. Boxed so an embed that is wider than the column scrolls inside
+   its own frame instead of stretching the page sideways on a phone. */
+.prose-news .pt-html {
+  margin: var(--spacing-s6) 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.prose-news .pt-html img,
+.prose-news .pt-html video {
+  max-width: 100%;
+  height: auto;
+}
+.prose-news .pt-html iframe {
+  max-width: 100%;
+  border: 0;
+}
+
 /* A heading must never ride up alongside a floated image, and the body must
    not spill past its own last paragraph. */
 .prose-news h2,
@@ -406,7 +423,8 @@ textarea.field-input {
 .prose-news .pt-file,
 .prose-news .pt-table,
 .prose-news .pt-faq,
-.prose-news .pt-video {
+.prose-news .pt-video,
+.prose-news .pt-html {
   clear: both;
 }
 .prose-news::after {

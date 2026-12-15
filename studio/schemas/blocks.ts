@@ -1,5 +1,5 @@
 import { defineArrayMember, defineField, defineType } from 'sanity';
-import { DocumentPdfIcon, HelpCircleIcon, PlayIcon, ThListIcon } from '@sanity/icons';
+import { CodeIcon, DocumentPdfIcon, HelpCircleIcon, PlayIcon, ThListIcon } from '@sanity/icons';
 
 /**
  * Blocks an editor can drop into a page or article body.
@@ -196,6 +196,42 @@ export const youtubeEmbed = defineType({
     select: { title: 'title', subtitle: 'url' },
     prepare({ title, subtitle }) {
       return { title: title || 'YouTube video', subtitle };
+    },
+  },
+});
+
+/**
+ * Raw HTML, for the things no purpose-built block covers — an embedded map,
+ * a third-party form, a widget from another service.
+ *
+ * The site strips anything executable before rendering it: scripts, event
+ * handlers and javascript: URLs cannot survive, and an iframe is kept only if
+ * it points at an approved service. So a mistake here can disarrange a page,
+ * but it cannot run code against a visitor.
+ */
+export const htmlEmbed = defineType({
+  name: 'htmlEmbed',
+  title: 'HTML',
+  type: 'object',
+  icon: CodeIcon,
+  fields: [
+    defineField({
+      name: 'code',
+      title: 'HTML code',
+      description:
+        'Paste embed code from another service — a map, a form, a video. ' +
+        'Scripts are removed, and an embed is only shown if it comes from an approved service. ' +
+        'If nothing appears on the page after publishing, the code was not allowed.',
+      type: 'text',
+      rows: 10,
+      validation: (rule) => rule.required(),
+    }),
+  ],
+  preview: {
+    select: { code: 'code' },
+    prepare({ code }) {
+      const text = typeof code === 'string' ? code.replace(/\s+/g, ' ').trim() : '';
+      return { title: 'HTML', subtitle: text.slice(0, 70) || 'empty' };
     },
   },
 });
