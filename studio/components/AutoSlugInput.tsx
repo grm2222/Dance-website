@@ -78,9 +78,14 @@ export function AutoSlugInput(props: ObjectInputProps<SlugValue>) {
   // address is never empty.
   const derived = useMemo(() => slugifyTitle(titleEn || titleMn || ''), [titleEn, titleMn]);
 
-  // The last address we generated. While the field still holds it, the field
-  // is ours to keep updating; once it differs, the editor has taken over.
-  const lastAuto = useRef<string | null>(current || null);
+  // The last address we generated in THIS editing session. While the field
+  // still holds it, the field is ours to keep updating; once it differs, the
+  // editor has taken over.
+  //
+  // It starts null even when the document already has an address, so opening
+  // an existing page never rewrites its address behind the editor's back —
+  // only an address this component wrote is one it may overwrite.
+  const lastAuto = useRef<string | null>(null);
   const [availability, setAvailability] = useState<Availability>('idle');
 
   const write = useCallback(
