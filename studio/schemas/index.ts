@@ -1,6 +1,7 @@
 import { localeBlockContent, localeString, localeText } from './locale';
 import { ctaLink, navChild, navItem } from './navItem';
 import { newsArticle } from './newsArticle';
+import { page } from './page';
 import { newsCategory } from './newsCategory';
 import { event } from './event';
 import { dancer, dancerResult } from './dancer';
@@ -20,6 +21,7 @@ export const schemaTypes = [
   navItem,
   dancerResult,
   // documents
+  page,
   newsArticle,
   newsCategory,
   event,

@@ -24,18 +24,30 @@ const SITE_PAGES = [
 
 const hrefField = defineField({
   name: 'href',
-  title: 'Page',
-  description: 'Pick the page this link opens.',
+  title: 'Built-in page',
+  description: 'Pick one of the site’s built-in pages.',
   type: 'string',
   options: { list: SITE_PAGES },
-  // A link needs one of the two target fields — otherwise it goes nowhere.
+  // A link needs one of the three target fields — otherwise it goes nowhere.
   validation: (rule) =>
     rule.custom((_value, context) => {
-      const parent = context.parent as { href?: string; customHref?: string } | undefined;
-      return parent?.href || parent?.customHref
+      const parent = context.parent as
+        | { href?: string; customHref?: string; pageRef?: unknown }
+        | undefined;
+      return parent?.href || parent?.customHref || parent?.pageRef
         ? true
-        : 'Choose a page, or type a custom address below';
+        : 'Choose a built-in page, pick a page you created, or type a custom address';
     }),
+});
+
+// Pages an admin created themselves. A reference rather than another dropdown,
+// so the list is always current and renaming a page cannot break the menu.
+const pageRefField = defineField({
+  name: 'pageRef',
+  title: 'Or a page you created',
+  description: 'Pages added under "Pages" in the sidebar. Wins over the built-in page above.',
+  type: 'reference',
+  to: [{ type: 'page' }],
 });
 
 // Escape hatch for the two things the dropdown cannot cover: a news category
@@ -66,12 +78,13 @@ export const ctaLink = defineType({
       validation: (rule) => rule.required(),
     }),
     hrefField,
+    pageRefField,
     customHrefField,
   ],
   preview: {
-    select: { title: 'label.mn', href: 'href', customHref: 'customHref' },
-    prepare({ title, href, customHref }) {
-      return { title, subtitle: customHref || href || '(no link set)' };
+    select: { title: 'label.mn', href: 'href', customHref: 'customHref', pageSlug: 'pageRef.slug.current' },
+    prepare({ title, href, customHref, pageSlug }) {
+      return { title, subtitle: customHref || (pageSlug && `/${pageSlug}`) || href || '(no link set)' };
     },
   },
 });
@@ -88,12 +101,13 @@ export const navChild = defineType({
       validation: (rule) => rule.required(),
     }),
     hrefField,
+    pageRefField,
     customHrefField,
   ],
   preview: {
-    select: { title: 'label.mn', href: 'href', customHref: 'customHref' },
-    prepare({ title, href, customHref }) {
-      return { title, subtitle: customHref || href || '(no link set)' };
+    select: { title: 'label.mn', href: 'href', customHref: 'customHref', pageSlug: 'pageRef.slug.current' },
+    prepare({ title, href, customHref, pageSlug }) {
+      return { title, subtitle: customHref || (pageSlug && `/${pageSlug}`) || href || '(no link set)' };
     },
   },
 });
@@ -111,6 +125,7 @@ export const navItem = defineType({
       validation: (rule) => rule.required(),
     }),
     hrefField,
+    pageRefField,
     customHrefField,
     defineField({
       name: 'children',
@@ -124,10 +139,10 @@ export const navItem = defineType({
     }),
   ],
   preview: {
-    select: { title: 'label.mn', href: 'href', customHref: 'customHref', children: 'children' },
-    prepare({ title, href, customHref, children }) {
+    select: { title: 'label.mn', href: 'href', customHref: 'customHref', pageSlug: 'pageRef.slug.current', children: 'children' },
+    prepare({ title, href, customHref, pageSlug, children }) {
       const count = Array.isArray(children) ? children.length : 0;
-      const target = customHref || href || '(no link set)';
+      const target = customHref || (pageSlug && `/${pageSlug}`) || href || '(no link set)';
       return {
         title,
         subtitle: count > 0 ? `${target} · ${count} submenu item(s)` : target,

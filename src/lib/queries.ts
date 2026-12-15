@@ -74,19 +74,32 @@ export const galleryQuery = `
 }
 `;
 
+export const pageBySlugQuery = `
+*[_type == "page" && slug.current == $slug][0]{
+  _id, title, "slug": slug.current, lead, body
+}
+`;
+
+export const pageSlugsQuery = `
+*[_type == "page" && defined(slug.current)].slug.current
+`;
+
+/** A menu/button link, with an admin-created page's address resolved. */
+const linkFields = `label, href, customHref, "pageSlug": pageRef->slug.current`;
+
 export const siteSettingsQuery = `
 *[_type == "siteSettings"][0]{
   siteName, tagline, logo,
-  navigation[]{ label, href, customHref, children[]{ label, href, customHref } },
+  navigation[]{ ${linkFields}, children[]{ ${linkFields} } },
   phone, emails, address, facebookUrl, instagramUrl, youtubeUrl,
-  footerText, footerLinks[]{ label, href, customHref }
+  footerText, footerLinks[]{ ${linkFields} }
 }
 `;
 
 export const pageContentQuery = `
 *[_type == "pageContent"][0]{
   showHero, heroEyebrow, heroTitle, heroSubtitle, heroImage,
-  heroPrimaryCta{ label, href, customHref }, heroSecondaryCta{ label, href, customHref },
+  heroPrimaryCta{ ${linkFields} }, heroSecondaryCta{ ${linkFields} },
   aboutTitle, aboutText,
   newsHeading, newsCount, scheduleHeading, resultsHeading,
   showGallery, galleryHeading, galleryCount,
@@ -133,6 +146,7 @@ export const dancerSlugsQuery = `
  * can be listed too.
  */
 export const sitemapQuery = `{
+  "pages": ${pageSlugsQuery},
   "news": ${newsSlugsQuery},
   "categories": *[_type == "newsCategory" && defined(slug.current)].slug.current,
   "dancers": ${dancerSlugsQuery},

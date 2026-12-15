@@ -12,6 +12,7 @@ import { LOCALES, localizePath, type Lang } from '../lib/i18n';
  */
 
 interface SitemapData {
+  pages: string[];
   news: string[];
   categories: string[];
   dancers: string[];
@@ -41,6 +42,7 @@ function escapeXml(value: string): string {
 
 export const GET: APIRoute = async ({ site, url }) => {
   const data = await sanityFetch<SitemapData>(sitemapQuery, {
+    pages: [],
     news: [],
     categories: [],
     dancers: [],
@@ -51,6 +53,7 @@ export const GET: APIRoute = async ({ site, url }) => {
 
   const paths = [
     ...STATIC_PATHS,
+    ...data.pages.map((slug) => `/${slug}`),
     ...data.categories.map((slug) => `/news/category/${slug}`),
     ...data.news.map((slug) => `/news/${slug}`),
     ...data.dancers.map((slug) => `/dancers/${slug}`),

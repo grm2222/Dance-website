@@ -29,6 +29,11 @@ function bothLocales(paths: string[]): string[] {
  */
 function affectedPaths(type: string, slug?: string): string[] {
   switch (type) {
+    // An admin-created page. The sitemap is refreshed too, so a brand-new page
+    // is listed for search engines straight away rather than after the cache
+    // expires.
+    case 'page':
+      return [...bothLocales(slug ? [`/${slug}`] : []), '/sitemap.xml'];
     case 'newsArticle':
       return bothLocales(['/', '/news', ...(slug ? [`/news/${slug}`] : [])]);
     case 'newsCategory':

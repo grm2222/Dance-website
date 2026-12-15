@@ -75,10 +75,24 @@ export interface GalleryImage {
 /** A link with a label — used for buttons and footer links. */
 export interface CtaLink {
   label: LocaleString;
-  /** Page picked from the dropdown in the Studio. */
+  /** Built-in page picked from the dropdown in the Studio. */
   href?: string;
-  /** Free-form path or external URL; takes precedence over `href`. */
+  /** Slug of an admin-created `page`, resolved in GROQ. Beats `href`. */
+  pageSlug?: string;
+  /** Free-form path or external URL; takes precedence over both. */
   customHref?: string;
+}
+
+/**
+ * A free-form page an admin created in the Studio — "About us", "Rules".
+ * Served by src/pages/[slug].astro at its own top-level address.
+ */
+export interface Page {
+  _id: string;
+  title: LocaleString;
+  slug: string;
+  lead?: LocaleText;
+  body?: LocaleBlockContent;
 }
 
 /** Header menu entry; `children` renders as a dropdown. */

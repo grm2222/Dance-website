@@ -1,0 +1,23 @@
+---
+import CustomPageView from '../views/CustomPageView.astro';
+import { sanityFetch } from '../lib/sanity';
+import { pageBySlugQuery } from '../lib/queries';
+import type { Page } from '../lib/types';
+
+/**
+ * Serves the pages an admin creates in the Studio, at their own top-level
+ * address (/about-us, /rules).
+ *
+ * This matches a single path segment only, and Astro gives a static route
+ * priority over a dynamic one, so /news, /calendar and the rest are untouched.
+ * An address with no page behind it falls through to the 404 page.
+ */
+const { slug } = Astro.params;
+const page = await sanityFetch<Page | null>(pageBySlugQuery, null, { slug });
+
+if (!page) {
+  return Astro.rewrite('/404');
+}
+---
+
+<CustomPageView page={page} />

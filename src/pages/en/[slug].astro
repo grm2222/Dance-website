@@ -1,0 +1,16 @@
+---
+import CustomPageView from '../../views/CustomPageView.astro';
+import { sanityFetch } from '../../lib/sanity';
+import { pageBySlugQuery } from '../../lib/queries';
+import type { Page } from '../../lib/types';
+
+// English mirror of src/pages/[slug].astro — same page, /en address.
+const { slug } = Astro.params;
+const page = await sanityFetch<Page | null>(pageBySlugQuery, null, { slug });
+
+if (!page) {
+  return Astro.rewrite('/404');
+}
+---
+
+<CustomPageView page={page} />

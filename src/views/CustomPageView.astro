@@ -1,0 +1,57 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import { renderPortableText, t } from '../lib/format';
+import { localizePath, toLang } from '../lib/i18n';
+import { strings } from '../lib/ui';
+import type { Page } from '../lib/types';
+
+// Renders a page an admin created in the Studio. Shared by the Mongolian and
+// English routes so both stay identical.
+
+interface Props {
+  page: Page;
+}
+
+const { page } = Astro.props;
+
+const lang = toLang(Astro.currentLocale);
+const s = strings(lang);
+
+const title = t(page.title, lang);
+const lead = t(page.lead, lang);
+
+// Same fallback rule as news articles: an untranslated page shows the
+// Mongolian text rather than a blank, with a note explaining why.
+const localisedBody = lang === 'en' ? page.body?.en : page.body?.mn;
+const bodyHtml = renderPortableText(localisedBody ?? page.body?.mn);
+const bodyIsFallback = lang === 'en' && !page.body?.en && Boolean(page.body?.mn);
+---
+
+<BaseLayout title={title} description={lead || undefined}>
+  <PageHeader title={title} lead={lead || undefined} crumbs={[{ label: s.home, href: '/' }]} />
+
+  <div class="mx-auto max-w-[760px] px-s4 py-s12 md:py-s18">
+    {
+      bodyIsFallback && (
+        <p
+          lang="en"
+          class="mb-s8 px-s4 py-s3 border-l-[3px] border-accent-500 bg-paper-alt text-nav text-ink-600"
+        >
+          This page has not been translated yet and is shown in Mongolian.
+        </p>
+      )
+    }
+
+    <div class="prose-news" lang={bodyIsFallback ? 'mn' : undefined} set:html={bodyHtml} />
+
+    <footer class="mt-s12 border-t border-line pt-s6">
+      <a
+        href={localizePath('/', lang)}
+        class="tap inline-flex items-center text-nav font-bold uppercase tracking-[.04em] text-accent-700 hover:text-accent-800 transition-colors"
+      >
+        {s.notFoundHome}
+      </a>
+    </footer>
+  </div>
+</BaseLayout>

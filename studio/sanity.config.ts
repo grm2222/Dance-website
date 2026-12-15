@@ -5,6 +5,7 @@ import {
   CalendarIcon,
   CheckmarkCircleIcon,
   CogIcon,
+  DocumentIcon,
   DocumentTextIcon,
   EditIcon,
   EnvelopeIcon,
@@ -55,6 +56,18 @@ const structure: StructureResolver = (S) =>
         .icon(EditIcon)
         .child(S.document().schemaType('pageContent').documentId('pageContent')),
       S.divider(),
+
+      // Free-form pages an admin creates themselves ("About us", "Rules").
+      // Above News because it is the section people look for when they want
+      // to add something new to the site.
+      S.listItem()
+        .title('Pages')
+        .icon(DocumentIcon)
+        .child(
+          S.documentTypeList('page')
+            .title('Pages')
+            .defaultOrdering([{ field: 'title.mn', direction: 'asc' }]),
+        ),
 
       S.listItem()
         .title('News')

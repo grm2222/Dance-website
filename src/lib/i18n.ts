@@ -52,15 +52,16 @@ export const LANG_LABELS: Record<Lang, { short: string; full: string }> = {
 };
 
 /**
- * The address a CMS link points at. Editors pick a page from a dropdown
- * (`href`); `customHref` is the escape hatch for news categories and outside
- * sites, so it wins when both are set. Internal paths get the locale prefix,
- * external URLs are left alone.
+ * The address a CMS link points at. Editors pick a built-in page from a
+ * dropdown (`href`) or one they created themselves (`pageSlug`); `customHref`
+ * is the escape hatch for news categories and outside sites, so it wins over
+ * both. Internal paths get the locale prefix, external URLs are left alone.
  */
 export function linkHref(
-  link: { href?: string; customHref?: string } | undefined,
+  link: { href?: string; pageSlug?: string; customHref?: string } | undefined,
   lang: Lang,
 ): string {
-  const target = link?.customHref || link?.href || '/';
+  const target =
+    link?.customHref || (link?.pageSlug ? `/${link.pageSlug}` : '') || link?.href || '/';
   return target.startsWith('/') ? localizePath(target, lang) : target;
 }
