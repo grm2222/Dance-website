@@ -1,4 +1,5 @@
 import { defineField, defineType } from 'sanity';
+import { ImageIcon } from '@sanity/icons';
 
 /**
  * An image placed inside a page or article body.
@@ -11,6 +12,9 @@ import { defineField, defineType } from 'sanity';
 export const bodyImage = defineType({
   name: 'bodyImage',
   title: 'Image',
+  // The icon is what gives the editor a visible Image button in the
+  // toolbar, instead of hiding it inside the insert menu.
+  icon: ImageIcon,
   type: 'image',
   options: { hotspot: true },
   fields: [

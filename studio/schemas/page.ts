@@ -1,5 +1,11 @@
 import { defineField, defineType } from 'sanity';
 import { DocumentIcon } from '@sanity/icons';
+import { AutoSlugInput, slugifyTitle } from '../components/AutoSlugInput';
+
+interface LocaleTitle {
+  mn?: string;
+  en?: string;
+}
 
 /**
  * A free-form page an admin creates without a developer — "About us", "Rules",
@@ -50,30 +56,34 @@ export const page = defineType({
       name: 'slug',
       title: 'Web address',
       description:
-        'The address of this page. Click "Generate" after writing the title — e.g. "about-us" ' +
-        'gives ballroom.mn/about-us. ⚠ Avoid changing it after publishing: existing links stop working.',
+        'Written automatically from the English title — e.g. "About us" gives ' +
+        'ballroom.mn/about-us. You can type your own instead. ' +
+        '\u26a0 Avoid changing it after publishing: existing links stop working.',
       type: 'slug',
+      components: { input: AutoSlugInput },
       options: {
-        source: 'title.mn',
+        // English, because the address must be Latin letters. A page titled
+        // only in Mongolian is transliterated rather than left blank.
+        source: (doc: Record<string, any>) =>
+          (doc?.title as LocaleTitle)?.en || (doc?.title as LocaleTitle)?.mn || '',
         maxLength: 96,
-        // Keep it a single path segment: a slash here would produce an address
-        // the site cannot serve.
-        slugify: (input) =>
-          input
-            .toLowerCase()
-            .trim()
-            .replace(/\s+/g, '-')
-            .replace(/[^a-z0-9-]/g, '')
-            // Collapse runs and trim the ends, so a stray space in the title
-            // cannot leave an address like "about-us-".
-            .replace(/-+/g, '-')
-            .replace(/^-|-$/g, '')
-            .slice(0, 96),
+        slugify: slugifyTitle,
+        // Two pages answering on one address: the second would be unreachable.
+        isUnique: async (slug, context) => {
+          const { document, getClient } = context;
+          if (!document?._id || !slug) return true;
+          const id = document._id.replace(/^drafts\./, '');
+          const taken = await getClient({ apiVersion: '2026-06-01' }).fetch<boolean>(
+            `defined(*[_type == "page" && slug.current == $slug && !(_id in [$id, "drafts." + $id])][0]._id)`,
+            { slug, id },
+          );
+          return !taken;
+        },
       },
       validation: (rule) =>
         rule
           .required()
-          .error('Click "Generate" to create the web address')
+          .error('A web address is needed — write the English title and it appears')
           .custom((value) => {
             const current = value?.current;
             if (!current) return true;
